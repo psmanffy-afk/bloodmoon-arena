@@ -1,0 +1,36 @@
+name: Publish Bloodmoon Arena
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch the static build
+        run: |
+          curl -4 -fsSL --retry 3 --retry-delay 2 -o site.zip 'https://tmpfiles.org/dl/1796189293.52c83c5b72f261a4/wGATuZLSklCO/bloodmoon-arena-pages.zip'
+          mkdir -p site
+          unzip -q site.zip -d site
+          test -f site/index.html
+          test -f site/assets/index-Bo5Wjzcv.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
