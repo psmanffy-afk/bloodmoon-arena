@@ -1,12 +1,15 @@
 name: Publish Bloodmoon Arena
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release tag containing site.zip
+        required: true
+        default: v1.0.0
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
@@ -21,18 +24,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Fetch the static build
+      - name: Fetch the requested release build
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           mkdir -p site
-          REPO='psmanffy-afk/bloodmoon-arena'
-          if gh release download v1.0.0 --repo "$REPO" --pattern site.zip --dir . 2>/dev/null; then
-            echo 'Using the release copy of the site build.'
-          else
-            curl -4 -fsSL --retry 3 --retry-delay 2 -o site.zip 'https://tmpfiles.org/dl/1796189530.62c8f1d58cc25b50/w7AGutL58AZy/bloodmoon-arena-pages.zip'
-            gh release upload v1.0.0 site.zip --repo "$REPO" --clobber
-          fi
+          gh release download "$RELEASE_TAG" --repo psmanffy-afk/bloodmoon-arena --pattern site.zip --dir .
           unzip -q site.zip -d site
           test -f site/index.html
           test -f site/assets/index-Bo5Wjzcv.js
@@ -42,3 +40,14 @@ jobs:
           path: site
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Smoke test the published site
+        run: |
+          for attempt in 1 2 3 4 5 6 7 8; do
+            if curl -4 -fsSL --retry 2 -o index.html https://psmanffy-afk.github.io/bloodmoon-arena/ \
+              && grep -q '<title>Bloodmoon Arena</title>' index.html \
+              && curl -4 -fsS -o /dev/null https://psmanffy-afk.github.io/bloodmoon-arena/assets/kazuya-B32wa7zb.glb; then
+              exit 0
+            fi
+            sleep 7
+          done
+          exit 1
