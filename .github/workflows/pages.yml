@@ -24,6 +24,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Fetch the requested release build
         env:
           GH_TOKEN: ${{ github.token }}
@@ -32,8 +33,10 @@ jobs:
           mkdir -p site
           gh release download "$RELEASE_TAG" --repo psmanffy-afk/bloodmoon-arena --pattern site.zip --dir .
           unzip -q site.zip -d site
+          cp favicon.ico site/favicon.ico
           test -f site/index.html
           test -f site/assets/index-Bo5Wjzcv.js
+          test -f site/favicon.ico
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -45,7 +48,8 @@ jobs:
           for attempt in 1 2 3 4 5 6 7 8; do
             if curl -4 -fsSL --retry 2 -o index.html https://psmanffy-afk.github.io/bloodmoon-arena/ \
               && grep -q '<title>Bloodmoon Arena</title>' index.html \
-              && curl -4 -fsS -o /dev/null https://psmanffy-afk.github.io/bloodmoon-arena/assets/kazuya-B32wa7zb.glb; then
+              && curl -4 -fsS -o /dev/null https://psmanffy-afk.github.io/bloodmoon-arena/assets/kazuya-B32wa7zb.glb \
+              && curl -4 -fsS -o /dev/null https://psmanffy-afk.github.io/bloodmoon-arena/favicon.ico; then
               exit 0
             fi
             sleep 7
