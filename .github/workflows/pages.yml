@@ -34,9 +34,13 @@ jobs:
           gh release download "$RELEASE_TAG" --repo psmanffy-afk/bloodmoon-arena --pattern site.zip --dir .
           unzip -q site.zip -d site
           cp favicon.ico site/favicon.ico
+          if ! grep -q 'rel="icon"' site/index.html; then
+            sed -i 's#</head>#  <link rel="icon" href="favicon.ico" />\n</head>#' site/index.html
+          fi
           test -f site/index.html
-          test -f site/assets/index-Bo5Wjzcv.js
           test -f site/favicon.ico
+          test -n "$(find site/assets -maxdepth 1 -name 'index-*.js' -print -quit)"
+          test -n "$(find site/assets -maxdepth 1 -name '*.glb' -print -quit)"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -48,9 +52,14 @@ jobs:
           for attempt in 1 2 3 4 5 6 7 8; do
             if curl -4 -fsSL --retry 2 -o index.html https://psmanffy-afk.github.io/bloodmoon-arena/ \
               && grep -q '<title>Bloodmoon Arena</title>' index.html \
-              && curl -4 -fsS -o /dev/null https://psmanffy-afk.github.io/bloodmoon-arena/assets/kazuya-B32wa7zb.glb \
+              && grep -q 'rel="icon"' index.html \
               && curl -4 -fsS -o /dev/null https://psmanffy-afk.github.io/bloodmoon-arena/favicon.ico; then
-              exit 0
+              JS=$(sed -n 's#.*src="\([^"]*index-[^"]*\.js\)".*#\1#p' index.html | head -n1)
+              GLB=$(find site/assets -maxdepth 1 -name '*.glb' -print -quit)
+              GLB=${GLB#site}
+              curl -4 -fsS -o /dev/null "https://psmanffy-afk.github.io${JS}" \
+                && curl -4 -fsS -o /dev/null "https://psmanffy-afk.github.io/bloodmoon-arena${GLB}" \
+                && exit 0
             fi
             sleep 7
           done
