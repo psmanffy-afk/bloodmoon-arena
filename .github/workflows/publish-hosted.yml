@@ -28,8 +28,8 @@ jobs:
           PART1_URL: ${{ inputs.part1_url }}
           PART2_URL: ${{ inputs.part2_url }}
         run: |
-          curl -L --fail --retry 5 --retry-delay 3 -o part1.zip "$PART1_URL"
-          curl -L --fail --retry 5 --retry-delay 3 -o part2.zip "$PART2_URL"
+          curl -L --fail --retry 5 --retry-delay 3 -A 'Mozilla/5.0' -e 'https://qu.ax/' -o part1.zip "$PART1_URL"
+          curl -L --fail --retry 5 --retry-delay 3 -A 'Mozilla/5.0' -e 'https://qu.ax/' -o part2.zip "$PART2_URL"
           cat part1.zip part2.zip > site.zip
           ls -lh site.zip
 
